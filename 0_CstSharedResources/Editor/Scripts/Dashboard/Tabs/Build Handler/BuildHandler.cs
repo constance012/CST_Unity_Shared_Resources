@@ -48,7 +48,8 @@ namespace CSTGames.SharedResources.Editor.Dashboard.Tabs.BuildHandler
 			GUILayout.Space(10f);
 			if (GUILayout.Button("BUILD PLAYER", GUIStyleGetter.Get(GUIStyleType.YellowButtonStyle), GUILayout.MinHeight(50)))
 			{
-				ProcessBuildPlayer();
+				// Building in the middle of a GUI event breaks the window's layout groups, so wait until the current event is finished.
+				EditorApplication.delayCall += ProcessBuildPlayer;
 			}
 		}
 #endregion
