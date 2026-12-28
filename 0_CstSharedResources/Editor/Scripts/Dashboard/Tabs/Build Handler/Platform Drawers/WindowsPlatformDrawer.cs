@@ -1,4 +1,5 @@
 #if UNITY_STANDALONE_WIN
+using System;
 using CSTGames.SharedResources.Editor.Dashboard.Interfaces;
 using CSTGames.SharedResources.Editor.Dashboard.Tabs.ProjectInfo;
 using CSTGames.SharedResources.Editor.Dashboard.Utilities;
@@ -10,7 +11,7 @@ namespace CSTGames.SharedResources.Editor.Dashboard.Tabs.BuildHandler
 {
 	public class WindowsPlatformDrawer : IBuildPlatformDrawable
 	{
-		public BuildTarget BuildTarget => BuildTarget.StandaloneWindows64;
+		public BuildTarget BuildTarget => _projectInfoData.TargetPlatform;
 		public string BuildTargetDisplayName => "Windows";
 
 		private ProjectInfoDataObject _projectInfoData;
@@ -30,7 +31,7 @@ namespace CSTGames.SharedResources.Editor.Dashboard.Tabs.BuildHandler
 
 			EditorGUI.BeginChangeCheck();
 
-			GUIDrawHelper.EnumPopupWithLabel("Build Architecture: ", ref _buildArchitecture, GUILayout.MinWidth(300f));
+			GUIDrawHelper.EnumPopupWithLabel("Build Architecture: ", ref _buildArchitecture, IsSupportedByTargetPlatform, GUILayout.MinWidth(300f));
 
 			GUILayout.Space(10f);
 			GUIDrawHelper.ToggleWithLabel("Copy PDB Files: ", ref _shouldCopyPDBFiles, GUILayout.MinWidth(300f));
@@ -50,6 +51,17 @@ namespace CSTGames.SharedResources.Editor.Dashboard.Tabs.BuildHandler
 		public string GetFileExtension()
 		{
 			return ".exe";
+		}
+
+		/// <summary>
+		/// Unity only builds 32-bit players for the StandaloneWindows target, and 64-bit players for the StandaloneWindows64 target.
+		/// </summary>
+		private bool IsSupportedByTargetPlatform(Enum architecture)
+		{
+			bool is32BitArchitecture = (WindowsBuildArchitecture)architecture == WindowsBuildArchitecture.Intel32Bit;
+			bool is32BitTarget = _projectInfoData.TargetPlatform == BuildTarget.StandaloneWindows;
+
+			return is32BitArchitecture == is32BitTarget;
 		}
 
 		private void LoadCurrentSettings()
