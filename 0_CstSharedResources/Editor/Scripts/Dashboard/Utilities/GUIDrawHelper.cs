@@ -1,3 +1,4 @@
+using System;
 using UnityEditor;
 using UnityEngine;
 
@@ -12,6 +13,20 @@ namespace CSTGames.SharedResources.Editor.Dashboard.Utilities
 			{
 				EditorGUILayout.LabelField(label, EditorStyles.label);
 				enumValue = (TEnum)EditorGUILayout.EnumPopup(enumValue, options);
+			}
+			GUILayout.EndHorizontal();
+		}
+
+		/// <summary>
+		/// Draws an enum popup where only the values accepted by <paramref name="isSelectable"/> can be selected.
+		/// </summary>
+		public static void EnumPopupWithLabel<TEnum>(string label, ref TEnum enumValue, Func<Enum, bool> isSelectable, params GUILayoutOption[] options)
+			where TEnum : System.Enum
+		{
+			GUILayout.BeginHorizontal();
+			{
+				EditorGUILayout.LabelField(label, EditorStyles.label);
+				enumValue = (TEnum)EditorGUILayout.EnumPopup(GUIContent.none, enumValue, isSelectable, false, options);
 			}
 			GUILayout.EndHorizontal();
 		}

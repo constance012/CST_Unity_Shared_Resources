@@ -13,8 +13,8 @@ namespace CSTGames.SharedResources.Editor.Dashboard.Tabs.BuildHandler
 		public string BuildTargetDisplayName => "WebGL";
 
 		private ProjectInfoDataObject _projectInfoData;
-		private WebGLCompressionFormat _resourcesCompressionFormat = WebGLCompressionFormat.Disabled;
-		private WebGLTextureSubtarget _textureCompressionFormat = WebGLTextureSubtarget.ASTC;
+		private WebGLCompressionFormat _resourcesCompressionFormat;
+		private WebGLTextureSubtarget _textureCompressionFormat;
 		private WebGLClientBrowserType _clientBrowserType;
 		private UnityEditor.WebGL.WasmCodeOptimization _codeOptimizationType;
 
@@ -25,6 +25,11 @@ namespace CSTGames.SharedResources.Editor.Dashboard.Tabs.BuildHandler
 
 		public void Draw()
 		{
+			// Always show the live settings, since they can also be changed from the Player Settings or by switching build profiles.
+			LoadCurrentSettings();
+
+			EditorGUI.BeginChangeCheck();
+
 			GUIDrawHelper.EnumPopupWithLabel("Resources Compression Format: ", ref _resourcesCompressionFormat, GUILayout.MinWidth(300f));
 			GUIDrawHelper.EnumPopupWithLabel("Texture Compression Format: ", ref _textureCompressionFormat, GUILayout.MinWidth(300f));
 
@@ -33,9 +38,34 @@ namespace CSTGames.SharedResources.Editor.Dashboard.Tabs.BuildHandler
 
 			GUILayout.Space(10f);
 			GUIDrawHelper.EnumPopupWithLabel("Code Optimization Type: ", ref _codeOptimizationType, GUILayout.MinWidth(300f));
+
+			if (EditorGUI.EndChangeCheck())
+			{
+				ApplySettings();
+			}
 		}
 
 		public void SetupBuildParameters(string buildPath)
+		{
+			// The settings are already applied whenever they're changed in the tab.
+		}
+
+		public string GetFileExtension()
+		{
+			return string.Empty;
+		}
+
+		private void LoadCurrentSettings()
+		{
+			_resourcesCompressionFormat = PlayerSettings.WebGL.compressionFormat;
+
+			_textureCompressionFormat = EditorUserBuildSettings.webGLBuildSubtarget;
+			_clientBrowserType = EditorUserBuildSettings.webGLClientBrowserType;
+
+			_codeOptimizationType = UnityEditor.WebGL.UserBuildSettings.codeOptimization;
+		}
+
+		private void ApplySettings()
 		{
 			PlayerSettings.WebGL.compressionFormat = _resourcesCompressionFormat;
 
@@ -43,11 +73,6 @@ namespace CSTGames.SharedResources.Editor.Dashboard.Tabs.BuildHandler
 			EditorUserBuildSettings.webGLClientBrowserType = _clientBrowserType;
 
 			UnityEditor.WebGL.UserBuildSettings.codeOptimization = _codeOptimizationType;
-		}
-
-		public string GetFileExtension()
-		{
-			return string.Empty;
 		}
 	}
 }

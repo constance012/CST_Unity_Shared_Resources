@@ -14,8 +14,8 @@ namespace CSTGames.SharedResources.Editor.Dashboard.Tabs.BuildHandler
 		public string BuildTargetDisplayName => "MacOS";
 
 		private ProjectInfoDataObject _projectInfoData;
-		private MacBuildArchitecture _buildArchitecture = MacBuildArchitecture.BothIntelAndApple;
-		private bool _shouldCreateXcodeProject = false;
+		private MacBuildArchitecture _buildArchitecture;
+		private bool _shouldCreateXcodeProject;
 
 		public void Initialize(ProjectInfoDataObject projectInfoData)
 		{
@@ -24,21 +24,48 @@ namespace CSTGames.SharedResources.Editor.Dashboard.Tabs.BuildHandler
 
 		public void Draw()
 		{
+			// Always show the live settings, since they can also be changed from the Player Settings or by switching build profiles.
+			LoadCurrentSettings();
+
+			EditorGUI.BeginChangeCheck();
+
 			GUIDrawHelper.EnumPopupWithLabel("Build Architecture: ", ref _buildArchitecture, GUILayout.MinWidth(300f));
 
 			GUILayout.Space(10f);
 			GUIDrawHelper.ToggleWithLabel("Create Xcode Project: ", ref _shouldCreateXcodeProject, GUILayout.MinWidth(300f));
+
+			if (EditorGUI.EndChangeCheck())
+			{
+				ApplySettings();
+			}
 		}
 
 		public void SetupBuildParameters(string buildPath)
 		{
-			UnityEditor.OSXStandalone.UserBuildSettings.architecture = GetOsArchitecture();
-			UnityEditor.OSXStandalone.UserBuildSettings.createXcodeProject = _shouldCreateXcodeProject;
+			// The settings are already applied whenever they're changed in the tab.
 		}
 
 		public string GetFileExtension()
 		{
 			return ".app";
+		}
+
+		private void LoadCurrentSettings()
+		{
+			_buildArchitecture = UnityEditor.OSXStandalone.UserBuildSettings.architecture switch
+			{
+				OSArchitecture.x64 => MacBuildArchitecture.Intel64Bit,
+				OSArchitecture.ARM64 => MacBuildArchitecture.AppleSilicon,
+				_ => MacBuildArchitecture.BothIntelAndApple
+			};
+
+			_shouldCreateXcodeProject = UnityEditor.OSXStandalone.UserBuildSettings.createXcodeProject;
+		}
+
+		private void ApplySettings()
+		{
+			UnityEditor.OSXStandalone.UserBuildSettings.architecture = GetOsArchitecture();
+			UnityEditor.OSXStandalone.UserBuildSettings.createXcodeProject = _shouldCreateXcodeProject;
 		}
 
 		private OSArchitecture GetOsArchitecture()

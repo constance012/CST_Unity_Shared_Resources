@@ -48,7 +48,8 @@ namespace CSTGames.SharedResources.Editor.Dashboard.Tabs.BuildHandler
 			GUILayout.Space(10f);
 			if (GUILayout.Button("BUILD PLAYER", GUIStyleGetter.Get(GUIStyleType.YellowButtonStyle), GUILayout.MinHeight(50)))
 			{
-				ProcessBuildPlayer();
+				// Building in the middle of a GUI event breaks the window's layout groups, so wait until the current event is finished.
+				EditorApplication.delayCall += ProcessBuildPlayer;
 			}
 		}
 #endregion
@@ -92,15 +93,13 @@ namespace CSTGames.SharedResources.Editor.Dashboard.Tabs.BuildHandler
 			Resources.UnloadUnusedAssets();
 			EditorUtility.UnloadUnusedAssetsImmediate();
 
-			BuildPlayerOptions buildPlayerOptions = new()
-			{
-				scenes = BuildUtils.GetIncludedScenes(),
-				locationPathName = fileNamePath,
-				target = _platformDrawer.BuildTarget,
-				options = SetupBuildOptions()
-			};
-
-			var buildReport = BuildPipeline.BuildPlayer(buildPlayerOptions);
+			// This overload uses the platform's active subtarget (e.g. WebGL texture compression).
+			// A manually created BuildPlayerOptions leaves it at 0, which would reset the setting in the active build profile.
+			var buildReport = BuildPipeline.BuildPlayer(
+				BuildUtils.GetIncludedScenes(),
+				fileNamePath,
+				_platformDrawer.BuildTarget,
+				SetupBuildOptions());
 
 			if (buildReport.summary.result != BuildResult.Succeeded)
 			{
