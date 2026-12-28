@@ -164,37 +164,57 @@ namespace CSTGames.SharedResources.Editor.Dashboard.Tabs.BuildHandler
 				case BuildTarget.StandaloneWindows:
 				case BuildTarget.StandaloneWindows64:
 #if UNITY_STANDALONE_WIN
-					_platformDrawer ??= new WindowsPlatformDrawer();
-#endif
+					UsePlatformDrawer<WindowsPlatformDrawer>();
 					break;
+#else
+					goto default;
+#endif
 				
 				case BuildTarget.StandaloneLinux64:
 				case BuildTarget.EmbeddedLinux:
 				case BuildTarget.LinuxHeadlessSimulation:
 #if UNITY_STANDALONE_LINUX
-					_platformDrawer ??= new LinuxPlatformDrawer();
-#endif
+					UsePlatformDrawer<LinuxPlatformDrawer>();
 					break;
+#else
+					goto default;
+#endif
 
 				case BuildTarget.StandaloneOSX:
 #if UNITY_STANDALONE_OSX
-					_platformDrawer ??= new MacPlatformDrawer();
-#endif
+					UsePlatformDrawer<MacPlatformDrawer>();
 					break;
+#else
+					goto default;
+#endif
 
 				case BuildTarget.WebGL:
 #if UNITY_WEBGL
-					_platformDrawer ??= new WebPlatformDrawer();
-#endif
+					UsePlatformDrawer<WebPlatformDrawer>();
 					break;
+#else
+					goto default;
+#endif
 				
 				default:
-					_platformDrawer ??= new UnknownPlatformDrawer();
+					// Also reached when the target platform's drawer is compiled out, because another platform is active.
+					UsePlatformDrawer<UnknownPlatformDrawer>();
 					break;
 			}
 
 			_platformDrawer.Initialize(_projectInfoData);
 			_buildHandler.Initialize(_projectInfoData, _platformDrawer);
+		}
+
+		/// <summary>
+		/// Keeps the current drawer, along with its options, if it's already of the requested type. Otherwise, creates a new one.
+		/// </summary>
+		private void UsePlatformDrawer<TDrawer>() where TDrawer : IBuildPlatformDrawable, new()
+		{
+			if (_platformDrawer is not TDrawer)
+			{
+				_platformDrawer = new TDrawer();
+			}
 		}
 		#endregion
 	}
